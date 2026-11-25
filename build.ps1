@@ -1,0 +1,92 @@
+#Requires -Version 7.6
+[CmdletBinding()]
+param(
+    [ValidateSet('Debug', 'Release')]
+    [string]$Configuration = 'Release',
+    [switch]$Force,
+    [string]$DotnetVersion = '10'
+)
+
+# Builds lib/PwrArchive.dll when it is missing, or when the clone has moved to
+# another commit since the last build (a pull), so a clone is importable with
+# no step by hand. One portable assembly: the base class library reads every
+# format on every platform, so there is nothing native to carry.
+#
+# The body runs in a child scope on purpose: the manifest runs this file
+# through ScriptsToProcess, in the CALLER'S session state, and a bare
+# `$ErrorActionPreference = 'Stop'` there would stay set in their session.
+& {
+    $ErrorActionPreference = 'Stop'
+
+    $root = $PSScriptRoot
+    $lib = Join-Path $root 'lib'
+    $target = Join-Path $lib 'PwrArchive.dll'
+    $stamp = Join-Path $lib '.commit'
+    $commit = if (Get-Command git -CommandType Application -ErrorAction Ignore) { git -C $root rev-parse HEAD 2>$null }
+    $built = if (Test-Path $stamp) { (Get-Content $stamp -Raw).Trim() }
+
+    if (-not $Force -and (Test-Path $target) -and (-not $commit -or $commit -eq $built)) {
+        Write-Verbose "PwrArchive is built for this commit in $lib; skipping. Pass -Force to rebuild."
+        return
+    }
+
+    # dotnet: on PATH, else a user-mode install (dotnet-install.sh puts it in
+    # ~/.dotnet; DOTNET_ROOT points there), which a pwsh started without a
+    # login shell does not have on its PATH.
+    $exe = if ($IsWindows) { 'dotnet.exe' } else { 'dotnet' }
+    $dotnet = (Get-Command dotnet -CommandType Application -ErrorAction Ignore | Select-Object -First 1).Source
+    if (-not $dotnet) {
+        $dotnet = @($env:DOTNET_ROOT, (Join-Path $HOME '.dotnet')) | Where-Object { $_ } |
+            ForEach-Object { Join-Path $_ $exe } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+        if ($dotnet) { $env:DOTNET_ROOT = Split-Path $dotnet } # so the SDK finds its own runtime
+    }
+
+    # The module targets net$DotnetVersion.0: an SDK of that major version or later is needed.
+    $sdks = @(if ($dotnet) { & $dotnet --list-sdks 2>$null })
+    $fits = @($sdks | Where-Object { $_ -match '^(\d+)\.' -and [int]$Matches[1] -ge [int]$DotnetVersion })
+    if ($fits.Count -eq 0) {
+        $found = if ($sdks) { 'found: ' + (($sdks | ForEach-Object { ($_ -split ' ')[0] }) -join ', ') } else { 'no dotnet on PATH, in $DOTNET_ROOT or in ~/.dotnet' }
+        $how = if ($IsMacOS) { 'brew install --cask dotnet-sdk' }
+            elseif ($IsWindows) { "winget install Microsoft.DotNet.SDK.$DotnetVersion, or https://dotnet.microsoft.com/download" }
+            else { 'https://dotnet.microsoft.com/download' }
+        throw "PwrArchive is built on its first import and needs the .NET $DotnetVersion SDK ($found). Install it ($how) and import again."
+    }
+
+    # A pwsh that loaded the previous build holds its files (.NET cannot unload
+    # an assembly): it is tested for, and that build is kept until it closes.
+    $holders = @(Get-Process pwsh -ErrorAction Ignore | Where-Object {
+            $_.Modules.FileName | Where-Object { $_ -and $_.StartsWith($lib, [System.StringComparison]::OrdinalIgnoreCase) }
+        })
+    if ($holders.Count -gt 0 -and (Test-Path -LiteralPath $target)) {
+        Write-Warning "PwrArchive was updated, but pwsh $($holders.Id -join ', ') has the previous build loaded; it is used until those sessions close. Import again after closing them to build."
+        return
+    }
+
+    Write-Host 'Building PwrArchive...'
+
+    # Built aside, then copied in: intermediates stay out of the clone (it
+    # lives in a synced folder), and a failed build leaves lib/ as it was.
+    $temp = [System.IO.Path]::GetTempPath()
+    $out = Join-Path $temp ('PwrArchive.build-' + [guid]::NewGuid().ToString('N'))
+    try {
+        # Every line goes to Write-Verbose (`& build.ps1 -Verbose -Force` shows
+        # them: Import-Module -Verbose does not reach a ScriptsToProcess
+        # script), and a failure carries dotnet's errors, so the import says why.
+        $log = [System.Collections.Generic.List[string]]::new()
+        & $dotnet build (Join-Path $root 'src' 'PwrArchive.csproj') -c $Configuration -o $out --artifacts-path (Join-Path $temp 'PwrArchive.artifacts') 2>&1 |
+            ForEach-Object { $log.Add("$_"); $_ } | Write-Verbose
+        if ($LASTEXITCODE -ne 0) {
+            $errors = @($log | Where-Object { $_ -match ': error ' } | Select-Object -Unique)
+            $shown = if ($errors.Count -gt 0) { $errors | Select-Object -First 10 } else { $log | Select-Object -Last 20 }
+            throw "dotnet build failed with exit code $LASTEXITCODE (& '$PSCommandPath' -Verbose -Force shows the whole build):`n$($shown -join "`n")"
+        }
+
+        New-Item -ItemType Directory -Force $lib | Out-Null
+        Copy-Item (Join-Path $out '*') $lib -Recurse -Force
+
+        if ($commit) { Set-Content -LiteralPath $stamp -Value $commit }
+        Write-Verbose "Built PwrArchive into $lib."
+    } finally {
+        Remove-Item -LiteralPath $out -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}

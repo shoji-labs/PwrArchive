@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    PwrArchive: a read-only PowerShell provider over compressed containers
+    (zip, tar, tar.gz/tgz, bare gzip). One portable assembly, no third-party
+    libraries: System.IO.Compression, System.Formats.Tar and GZipStream from
+    the base class library do the reading.
+
+    pwsh 7.6 or later only (net10.0). It compiles against the oldest 7.6
+    System.Management.Automation, so any 7.6.x loads it. The engine is never
+    shipped; the host provides it (PwrZTree's reference pattern).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>PwrArchive</AssemblyName>
+    <RootNamespace>PwrArchive</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <!-- No runtime dependencies to copy: the SMA reference is compile-only. -->
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The tests read the internals (MemberPath, ArchiveIndex, containers,
+         the content reader) directly instead of only through the shell. -->
+    <InternalsVisibleTo Include="PwrArchive.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Management.Automation" Version="7.6.0" PrivateAssets="all" ExcludeAssets="runtime;native" />
+    <!--
+      Compile-time only, like the engine: pins a patched version of a package
+      the 7.6.0 SMA pulls in with known advisories (NU1902/NU1903), the same
+      pin PwrZTree carries. At run time the host pwsh provides its own.
+    -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+</Project>

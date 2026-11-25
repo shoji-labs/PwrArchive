@@ -1,0 +1,8 @@
+# The built assembly, produced by build.ps1 on first import.
+/lib/
+
+# Build intermediates
+src/bin/
+src/obj/
+tests/*/bin/
+tests/*/obj/
