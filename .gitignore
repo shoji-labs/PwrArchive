@@ -6,3 +6,4 @@ src/bin/
 src/obj/
 tests/*/bin/
 tests/*/obj/
+.vs/
