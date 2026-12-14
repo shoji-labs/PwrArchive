@@ -82,9 +82,6 @@ public sealed class ArchiveProvider : NavigationCmdletProvider, IContentCmdletPr
 
     protected override PSDriveInfo RemoveDrive(PSDriveInfo drive) => drive;
 
-    private ArchiveDriveInfo ArchiveDrive =>
-        PSDriveInfo as ArchiveDriveInfo
-        ?? throw new InvalidOperationException("The PwrArchive drive is not available in this context.");
 
     #endregion
 
@@ -95,7 +92,7 @@ public sealed class ArchiveProvider : NavigationCmdletProvider, IContentCmdletPr
     /// file path, which PowerShell hands us prepended) comes off, the rest
     /// splits on either separator and rejoins as container paths keep it.
     /// </summary>
-    private string ParseMemberPath(string path)
+    private static string ParseMemberPath(string path, string archivePath)
     {
         if (string.IsNullOrEmpty(path))
         {
@@ -103,23 +100,67 @@ public sealed class ArchiveProvider : NavigationCmdletProvider, IContentCmdletPr
         }
 
         string rest = path;
-        string root = ArchiveDrive.ArchivePath;
-        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-        if (rest.StartsWith(root, comparison))
+        if (rest.StartsWith(archivePath, PathComparison))
         {
-            rest = rest[root.Length..];
+            rest = rest[archivePath.Length..];
         }
 
         string[] segments = rest.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
         return segments.Length == 0 ? RootKey : string.Join('/', segments);
     }
 
+    private static StringComparison PathComparison =>
+        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+    /// <summary>A member of an archive: the file it is in, and its path there.</summary>
+    private readonly record struct Place(string ArchivePath, string MemberPath)
+    {
+        public bool IsRoot => MemberPath == RootKey;
+
+        public ArchiveIndex Index => ArchiveCache.For(ArchivePath);
+    }
+
+    /// <summary>
+    /// Where a provider path points, or null when it is in no mounted
+    /// archive. A drive path (zip:\a) comes with its drive. An item's PSPath
+    /// (PwrArchive::C:\dl\tools.zip\a) names no drive: it is in the mounted
+    /// archive whose file the path starts with.
+    /// </summary>
+    private Place? Find(string path)
+    {
+        if (PSDriveInfo is ArchiveDriveInfo drive)
+        {
+            return new Place(drive.ArchivePath, ParseMemberPath(path, drive.ArchivePath));
+        }
+
+        string? archivePath = null;
+        foreach (PSDriveInfo mounted in ProviderInfo.Drives)
+        {
+            // An archive inside another's folder is the longer path: the nearest one wins.
+            if (mounted is ArchiveDriveInfo candidate
+                && IsWithin(path, candidate.ArchivePath)
+                && candidate.ArchivePath.Length > (archivePath?.Length ?? 0))
+            {
+                archivePath = candidate.ArchivePath;
+            }
+        }
+
+        return archivePath is null ? null : new Place(archivePath, ParseMemberPath(path, archivePath));
+    }
+
+    private static bool IsWithin(string path, string archivePath) =>
+        !string.IsNullOrEmpty(path)
+        && path.StartsWith(archivePath, PathComparison)
+        && (path.Length == archivePath.Length || path[archivePath.Length] is '/' or '\\');
+
+    private Place Located(string path) =>
+        Find(path) ?? throw new ItemNotFoundException($"Cannot find path '{path}' because it is in no mounted archive.");
+
     private static string Join(string parent, string child) =>
         parent.Length == 0
             ? child
             : parent.TrimEnd('/', '\\') + Path.DirectorySeparatorChar + child;
 
-    private ArchiveIndex Index() => ArchiveCache.For(ArchiveDrive.ArchivePath);
 
     #endregion
 
@@ -127,53 +168,53 @@ public sealed class ArchiveProvider : NavigationCmdletProvider, IContentCmdletPr
 
     protected override bool IsValidPath(string path) => true;
 
-    protected override bool ItemExists(string path)
-    {
-        string memberPath = ParseMemberPath(path);
-        return memberPath == RootKey || Index().TryGet(memberPath, out _);
-    }
+    protected override bool ItemExists(string path) =>
+        Find(path) is { } place && (place.IsRoot || place.Index.TryGet(place.MemberPath, out _));
 
     protected override bool IsItemContainer(string path)
     {
-        string memberPath = ParseMemberPath(path);
-        if (memberPath == RootKey)
-        {
-            return true;
-        }
-
-        return Index().TryGet(memberPath, out ArchiveMember? member) && member!.IsContainer;
-    }
-
-    protected override bool HasChildItems(string path)
-    {
-        string memberPath = ParseMemberPath(path);
-        if (memberPath != RootKey && (!Index().TryGet(memberPath, out ArchiveMember? member) || !member!.IsContainer))
+        if (Find(path) is not { } place)
         {
             return false;
         }
 
-        return Index().ChildrenOf(memberPath).Count > 0;
+        return place.IsRoot || (place.Index.TryGet(place.MemberPath, out ArchiveMember? member) && member!.IsContainer);
+    }
+
+    protected override bool HasChildItems(string path)
+    {
+        if (Find(path) is not { } place)
+        {
+            return false;
+        }
+
+        if (!place.IsRoot && (!place.Index.TryGet(place.MemberPath, out ArchiveMember? member) || !member!.IsContainer))
+        {
+            return false;
+        }
+
+        return place.Index.ChildrenOf(place.MemberPath).Count > 0;
     }
 
     protected override void GetItem(string path)
     {
-        string memberPath = ParseMemberPath(path);
-        if (memberPath == RootKey)
+        Place place = Located(path);
+        if (place.IsRoot)
         {
-            WriteItemObject(DescribeArchive(), path, isContainer: true);
+            WriteItemObject(DescribeArchive(place), path, isContainer: true);
             return;
         }
 
-        if (Index().TryGet(memberPath, out ArchiveMember? member))
+        if (place.Index.TryGet(place.MemberPath, out ArchiveMember? member))
         {
             WriteItemObject(member!, path, member!.IsContainer);
         }
     }
 
     /// <summary>What the drive root is: the archive file, its kind, and how much is in it.</summary>
-    private PSObject DescribeArchive()
+    private static PSObject DescribeArchive(Place place)
     {
-        ArchiveIndex index = Index();
+        ArchiveIndex index = place.Index;
         long bytes = 0;
         foreach (ArchiveMember member in index.ChildrenOf(RootKey))
         {
@@ -181,8 +222,8 @@ public sealed class ArchiveProvider : NavigationCmdletProvider, IContentCmdletPr
         }
 
         var root = new PSObject();
-        root.Properties.Add(new PSNoteProperty("Archive", ArchiveDrive.ArchivePath));
-        root.Properties.Add(new PSNoteProperty("Kind", ArchiveCache.KindOf(ArchiveDrive.ArchivePath).ToString()));
+        root.Properties.Add(new PSNoteProperty("Archive", place.ArchivePath));
+        root.Properties.Add(new PSNoteProperty("Kind", ArchiveCache.KindOf(place.ArchivePath).ToString()));
         root.Properties.Add(new PSNoteProperty("Members", index.Count));
         root.Properties.Add(new PSNoteProperty("Bytes", bytes));
         return root;
@@ -190,17 +231,17 @@ public sealed class ArchiveProvider : NavigationCmdletProvider, IContentCmdletPr
 
     protected override void GetChildItems(string path, bool recurse)
     {
-        WarnOnceAboutUnsafeNames();
-        WriteChildren(Index(), ParseMemberPath(path), path, recurse, TypeFilter());
+        Place place = Located(path);
+        WarnOnceAboutUnsafeNames(place);
+        WriteChildren(place.Index, place.MemberPath, path, recurse, TypeFilter());
     }
 
     protected override void GetChildNames(string path, ReturnContainers returnContainers)
     {
-        WarnOnceAboutUnsafeNames();
-        ArchiveIndex index = Index();
+        Place place = Located(path);
+        WarnOnceAboutUnsafeNames(place);
         ArchiveChildItemDynamicParameters? filter = TypeFilter();
-        string memberPath = ParseMemberPath(path);
-        foreach (ArchiveMember child in index.ChildrenOf(memberPath))
+        foreach (ArchiveMember child in place.Index.ChildrenOf(place.MemberPath))
         {
             if (filter?.Matches(child.IsContainer) == false)
             {
@@ -245,15 +286,15 @@ public sealed class ArchiveProvider : NavigationCmdletProvider, IContentCmdletPr
         }
     }
 
-    private void WarnOnceAboutUnsafeNames()
+    private void WarnOnceAboutUnsafeNames(Place place)
     {
-        ArchiveIndex index = Index();
+        ArchiveIndex index = place.Index;
         if (index.UnsafeSkipped == 0 && index.UnsupportedSkipped == 0)
         {
             return;
         }
 
-        if (!s_warnedFiles.TryAdd(ArchiveDrive.ArchivePath, 0))
+        if (!s_warnedFiles.TryAdd(place.ArchivePath, 0))
         {
             return;
         }
@@ -269,7 +310,7 @@ public sealed class ArchiveProvider : NavigationCmdletProvider, IContentCmdletPr
             reasons.Add($"{index.UnsupportedSkipped} that are links or devices rather than files and directories");
         }
 
-        WriteWarning($"{ArchiveDrive.ArchivePath}: left out {string.Join("; ", reasons)}.");
+        WriteWarning($"{place.ArchivePath}: left out {string.Join("; ", reasons)}.");
     }
 
     #endregion
@@ -291,8 +332,7 @@ public sealed class ArchiveProvider : NavigationCmdletProvider, IContentCmdletPr
 
     IContentReader IContentCmdletProvider.GetContentReader(string path)
     {
-        string memberPath = ParseMemberPath(path);
-        if (memberPath == RootKey || !Index().TryGet(memberPath, out ArchiveMember? member) || member is null)
+        if (Find(path) is not { IsRoot: false } place || !place.Index.TryGet(place.MemberPath, out ArchiveMember? member) || member is null)
         {
             throw new ItemNotFoundException($"Cannot find path '{path}' because it does not exist.");
         }
@@ -307,7 +347,7 @@ public sealed class ArchiveProvider : NavigationCmdletProvider, IContentCmdletPr
         // (the same channel FileSystemProvider reads its -Raw from). Direct
         // InvokeProvider.Content calls, like VTree's viewer, carry none.
         return new ArchiveContentReader(
-            ArchiveDrive.ArchivePath,
+            place.ArchivePath,
             member,
             DynamicParameters as ArchiveContentReaderDynamicParameters);
     }
