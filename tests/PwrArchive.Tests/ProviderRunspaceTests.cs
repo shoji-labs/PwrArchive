@@ -72,6 +72,26 @@ public sealed class ProviderRunspaceTests : IDisposable
     }
 
     [Fact]
+    public void An_item_is_found_again_by_the_path_PowerShell_gave_it()
+    {
+        const string drive = "zip";
+        const string directory = "bin";
+        const string member = "tool.exe";
+        const string readme = "readme.md";
+        using PowerShell shell = NewPwrArchiveShell();
+        Mount(shell, drive);
+
+        // PSPath names the provider and no drive: what a caller keeps to come back to an item.
+        string viaItsPath = Assert.Single(Invoke<string>(shell,
+            $@"Get-Content -Raw -LiteralPath (Get-Item -LiteralPath {drive}:\{readme}).PSPath"));
+        Assert.Equal(ArchiveFixture.ReadmeText, viaItsPath);
+
+        List<string> below = Invoke<string>(shell,
+            $@"Get-ChildItem -LiteralPath (Get-Item -LiteralPath {drive}:\{directory}).PSPath -Name");
+        Assert.Contains(member, below);
+    }
+
+    [Fact]
     public void The_provider_switches_work_through_the_shell()
     {
         using PowerShell shell = NewPwrArchiveShell();
