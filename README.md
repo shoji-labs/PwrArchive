@@ -14,7 +14,7 @@ The clone builds itself on first import (`build.ps1` runs as `ScriptsToProcess`
 and needs the .NET 10 SDK once). As a profile submodule:
 
 ```powershell
-git submodule add git@github.com:ocalvo/PwrArchive Modules/PwrArchive
+git submodule add git@github.com:shoji-labs/PwrArchive Modules/PwrArchive
 ```
 
 ## Use

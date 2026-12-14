@@ -8,9 +8,9 @@
 
     ModuleVersion     = '0.1.0' # x-release-please-version
     GUID              = '1ff73c24-d7ed-473c-bea4-c1bdd98b480c'
-    Author            = 'Oscar Calvo'
-    CompanyName       = 'HomeOps'
-    Copyright         = 'Copyright (C) 2026 Oscar Calvo'
+    Author            = 'Shoji Labs'
+    CompanyName       = 'Shoji Labs'
+    Copyright         = 'Copyright (C) 2026 Shoji Labs'
     Description       = 'A read-only PowerShell provider over compressed containers: mount a zip, tar, tar.gz/tgz or bare gz as a drive and browse it with Get-ChildItem, read members with Get-Content, copy files out with Save-ArchiveMember. msix, appx, vsix, nupkg, jar and the rest of the zip family open too, because they are zips.'
 
     # pwsh 7.6+ only; Windows PowerShell 5.1 is not supported.
@@ -25,8 +25,8 @@
     PrivateData       = @{
         PSData = @{
             Tags       = @('archive', 'zip', 'tar', 'tgz', 'msix', 'provider', 'psdrive')
-            ProjectUri = 'https://github.com/ocalvo/PwrArchive'
-            LicenseUri = 'https://github.com/ocalvo/PwrArchive/blob/main/LICENSE'
+            ProjectUri = 'https://github.com/shoji-labs/PwrArchive'
+            LicenseUri = 'https://github.com/shoji-labs/PwrArchive/blob/main/LICENSE'
         }
     }
 }
