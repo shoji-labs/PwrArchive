@@ -56,11 +56,8 @@ internal sealed class ArchiveContentReader : IContentReader
         _delimiter = options.DelimiterSpecified ? options.Delimiter : null;
         _encoding = options.ResolvedEncoding();
 
-        if (_raw && _byteStream)
-        {
-            throw new ArgumentException("The Raw and AsByteStream parameters cannot be used together.");
-        }
-
+        // Raw with AsByteStream is not refused: for a file it is the bytes as
+        // one array, which is what AsByteStream alone hands out here.
         if (_delimiter is not null && (_raw || _byteStream))
         {
             throw new ArgumentException("The Delimiter parameter cannot be used with Raw or AsByteStream.");
