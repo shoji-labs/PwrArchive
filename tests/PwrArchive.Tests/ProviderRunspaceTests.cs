@@ -3,7 +3,7 @@ using System.Management.Automation;
 namespace PwrArchive.Tests;
 
 /// <summary>
-/// The provider the way pwsh and PwrZTree use it: the built assembly loaded
+/// The provider the way pwsh and VTree use it: the built assembly loaded
 /// into a hosted engine, a drive mounted on it, the tree and content read
 /// through plain commands, writes refused, and two separate lanes (the
 /// ProviderSpace mirror shape) reading the same file.

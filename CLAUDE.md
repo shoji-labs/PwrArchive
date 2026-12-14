@@ -25,8 +25,8 @@ submodule under `Modules/PwrArchive`.
   instance's `DynamicParameters` property inside the provider methods. Return
   `null!` there and `-Raw`/`-Encoding`/`-Delimiter`/`-AsByteStream`/`-File`/
   `-Directory` silently stop binding on PwrArchive paths.
-- PwrZTree integration is a `Viewers.psd1` `Show='Drive'` entry plus the
-  provider itself; no archive code in PwrZTree.
+- VTree integration is a `Viewers.psd1` `Show='Drive'` entry plus the
+  provider itself; no archive code in VTree.
 
 ## Layout
 
@@ -34,7 +34,7 @@ submodule under `Modules/PwrArchive`.
   | bare gz) -> `ArchiveProvider` over an `ArchiveIndex` (implied dirs,
   zip-slip rejection counted in `UnsafeSkipped`, format-unsupported entries in
   `UnsupportedSkipped`, duplicate names keep the last entry). `ArchiveCache`
-  holds one index per file process-wide (PwrZTree's read lanes share it).
+  holds one index per file process-wide (VTree's read lanes share it).
 - `Public/` - `Test-Archive`, `Mount-Archive`, `Dismount-Archive`,
   `Save-ArchiveMember`.
 - `build.ps1` - `ScriptsToProcess` build into `lib/` (gitignored) on first

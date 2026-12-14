@@ -7,7 +7,7 @@ function Mount-Archive {
         is read-only: browse with Get-ChildItem, read with Get-Content, save
         members out byte-identically with Save-ArchiveMember (Copy-Item does
         not cross providers; the engine refuses it). It stays mounted until
-        Dismount-Archive or Remove-PSDrive (PwrZTree logs it like any drive in
+        Dismount-Archive or Remove-PSDrive (VTree logs it like any drive in
         the meantime).
     .PARAMETER Path
         Path of the container file (zip, tar, tar.gz/tgz, bare gz, msix and

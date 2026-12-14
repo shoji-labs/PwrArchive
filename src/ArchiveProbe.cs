@@ -123,7 +123,7 @@ public static class ArchiveProbe
     }
 
     internal static FileStream OpenShared(string filePath) =>
-        // PwrZTree's posture (ViewerSources.FileByteSource): read without
+        // VTree's posture (ViewerSources.FileByteSource): read without
         // freezing the file. The archive may be written, renamed or deleted
         // while a drive on it stays mounted.
         new(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);

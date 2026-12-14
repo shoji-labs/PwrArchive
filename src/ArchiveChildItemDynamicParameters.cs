@@ -5,7 +5,7 @@ namespace PwrArchive;
 /// <summary>
 /// The switches Get-ChildItem gains on a PwrArchive path. -File and
 /// -Directory are not cmdlet parameters but the FileSystem provider's
-/// dynamic ones, so a provider that wants them honored (and PwrZTree's file
+/// dynamic ones, so a provider that wants them honored (and VTree's file
 /// window filters by them) has to publish and read them itself, the same way
 /// <see cref="ArchiveContentReaderDynamicParameters"/> carries Get-Content's
 /// switches.

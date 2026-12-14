@@ -5,7 +5,7 @@ tar.gz or bare gz as a drive, and the plain shell works inside it. `Set-Location
 `Get-ChildItem`, `Get-Content` and tab completion do not know they are reading
 an archive, which is the point: nothing else had to be written to browse one.
 
-Built for [PwrZTree](https://github.com/ocalvo/PwrZTree) (press `V` on an archive
+Built for [VTree](https://github.com/shoji-labs/VTree) (press `V` on an archive
 and it mounts through this provider) but a plain profile module on its own.
 
 ## Install
@@ -84,7 +84,7 @@ says so rather than fighting it.
 - Layers: codec stream (gzip) under container (zip | tar) under provider.
   Adding a format means adding a container, not touching the provider.
 - Member index per archive file, process-wide, validated against the file's
-  write time and size; PwrZTree's read lanes share it. Nothing open is kept:
+  write time and size; VTree's read lanes share it. Nothing open is kept:
   reading a member reopens the file, so a rebuilt archive reads fresh without
   remounting and no handle lingers.
 - Provider dynamic parameters are the channel for the switches: the engine

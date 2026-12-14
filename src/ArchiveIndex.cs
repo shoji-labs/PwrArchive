@@ -201,7 +201,7 @@ internal sealed class ArchiveIndex
 /// against the file (write time and length) and rebuilt when it changed.
 /// </summary>
 /// <remarks>
-/// Shared for the whole process on purpose: PwrZTree reads through runspaces
+/// Shared for the whole process on purpose: VTree reads through runspaces
 /// in separate lanes (ProviderSpace) that mirror the drive into each, and the
 /// lanes are in this process, so one index serves them all. Nothing open is
 /// kept: the index is pure data, and reading a member re-opens the file.

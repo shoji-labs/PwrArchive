@@ -305,7 +305,7 @@ public sealed class ArchiveProvider : NavigationCmdletProvider, IContentCmdletPr
         // The engine binds the switches onto the object this instance handed
         // out for the path and exposes it here before asking for the reader
         // (the same channel FileSystemProvider reads its -Raw from). Direct
-        // InvokeProvider.Content calls, like PwrZTree's viewer, carry none.
+        // InvokeProvider.Content calls, like VTree's viewer, carry none.
         return new ArchiveContentReader(
             ArchiveDrive.ArchivePath,
             member,
