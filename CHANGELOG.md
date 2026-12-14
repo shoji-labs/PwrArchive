@@ -1,0 +1,14 @@
+# Changelog
+
+## [0.2.0](https://github.com/shoji-labs/PwrArchive/compare/v0.1.0...v0.2.0) (2026-12-14)
+
+
+### Features
+
+* read-only PowerShell provider over compressed containers ([a0784d6](https://github.com/shoji-labs/PwrArchive/commit/a0784d666c81cc893b87a4bb84f434cdbe13877e))
+
+
+### Bug Fixes
+
+* -Raw with -AsByteStream reads an archive member's bytes, as it does a file's ([#2](https://github.com/shoji-labs/PwrArchive/issues/2)) ([293284d](https://github.com/shoji-labs/PwrArchive/commit/293284de99f0a8e34ca240821aa1b52f257969ac))
+* an archive item is found by the path PowerShell reports for it ([#1](https://github.com/shoji-labs/PwrArchive/issues/1)) ([37c5f88](https://github.com/shoji-labs/PwrArchive/commit/37c5f88688653cc6ec227b78a1652663f10fff2b))
