@@ -79,16 +79,17 @@ internal sealed class ArchiveFixture : IDisposable
         }
     }
 
+    private const int NoUnixMode = 0;
+
     /// <summary>Adds one stored entry with the given text and (optionally) unix st_mode.</summary>
     public static void AddEntry(ZipArchive zip, string name, string text, ushort? unixMode = null)
     {
         ZipArchiveEntry entry = zip.CreateEntry(name);
-        if (unixMode is { } mode)
-        {
-            // st_mode rides in the high 16 bits of the external attributes
-            // (PKZIP APPNOTE 4.5.5, the unix extra-field convention).
-            entry.ExternalAttributes = (int)((uint)mode << 16);
-        }
+
+        // st_mode rides in the high 16 bits of the external attributes
+        // (PKZIP APPNOTE 4.5.5, the unix extra-field convention). None is
+        // what a Windows tool stores; left alone, .NET on unix stamps its own.
+        entry.ExternalAttributes = unixMode is { } mode ? (int)((uint)mode << 16) : NoUnixMode;
 
         using StreamWriter writer = new(entry.Open(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
         writer.Write(text);

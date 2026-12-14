@@ -34,15 +34,19 @@ public sealed class ZipContainerTests : IDisposable
     [Fact]
     public void Unix_modes_survive_and_windows_entries_have_none()
     {
+        const string madeOnWindows = "made-on-windows.txt";
         string zipPath = _fx.CreateZip(addExtraEntries: zip =>
-            ArchiveFixture.AddEntry(zip, "run.sh", "#!/bin/sh", UnixModeRegular755));
+        {
+            ArchiveFixture.AddEntry(zip, "run.sh", "#!/bin/sh", UnixModeRegular755);
+            ArchiveFixture.AddEntry(zip, madeOnWindows, "no mode stored");
+        });
 
         using IArchiveContainer container = ArchiveProbe.Open(zipPath);
         var scan = container.Scan().ToList();
 
         RawMember script = scan.Single(m => m.EntryName == "run.sh");
         Assert.Equal(Mode755Text, script.Mode);
-        RawMember windowsFile = scan.Single(m => m.EntryName == "readme.md");
+        RawMember windowsFile = scan.Single(m => m.EntryName == madeOnWindows);
         Assert.Null(windowsFile.Mode); // no unix bits, nothing honest to show
     }
 
