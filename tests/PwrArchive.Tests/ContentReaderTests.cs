@@ -65,6 +65,14 @@ public sealed class ContentReaderTests : IDisposable
         Assert.Equal(_fx.ReadmeBytes, Assert.IsType<byte[]>(piece));
     }
 
+    [Fact]
+    public void Raw_with_AsByteStream_is_the_bytes_too_as_for_a_file()
+    {
+        using ArchiveContentReader reader = Reader(new ArchiveContentReaderDynamicParameters { Raw = (SwitchParameter)true, AsByteStream = (SwitchParameter)true });
+        var piece = Assert.Single(reader.Read(ReadPlenty));
+        Assert.Equal(_fx.ReadmeBytes, Assert.IsType<byte[]>(piece));
+    }
+
     [Theory]
     [MemberData(nameof(ConflictingSwitches))]
     public void Switches_that_cannot_mean_one_thing_together_are_refused(ArchiveContentReaderDynamicParameters options) =>
@@ -72,7 +80,6 @@ public sealed class ContentReaderTests : IDisposable
 
     public static IEnumerable<object[]> ConflictingSwitches() =>
     [
-        [new ArchiveContentReaderDynamicParameters { Raw = (SwitchParameter)true, AsByteStream = (SwitchParameter)true }],
         [new ArchiveContentReaderDynamicParameters { Raw = (SwitchParameter)true, Delimiter = "x" }],
         [new ArchiveContentReaderDynamicParameters { AsByteStream = (SwitchParameter)true, Delimiter = "x" }],
     ];
