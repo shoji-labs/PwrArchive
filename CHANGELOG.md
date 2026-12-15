@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/shoji-labs/PwrArchive/compare/v0.2.0...v0.2.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* an installed PwrArchive never tries to rebuild itself ([#5](https://github.com/shoji-labs/PwrArchive/issues/5)) ([b093a7e](https://github.com/shoji-labs/PwrArchive/commit/b093a7e2586c69ac9335042131e546a018d16d4e))
+
 ## [0.2.0](https://github.com/shoji-labs/PwrArchive/compare/v0.1.0...v0.2.0) (2026-12-14)
 
 

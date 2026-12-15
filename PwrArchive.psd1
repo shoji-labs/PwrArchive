@@ -6,7 +6,7 @@
     NestedModules     = @('lib/PwrArchive.dll')
     ScriptsToProcess  = @('build.ps1')
 
-    ModuleVersion     = '0.2.0' # x-release-please-version
+    ModuleVersion     = '0.2.1' # x-release-please-version
     GUID              = '1ff73c24-d7ed-473c-bea4-c1bdd98b480c'
     Author            = 'Shoji Labs'
     CompanyName       = 'Shoji Labs'
