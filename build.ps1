@@ -25,7 +25,9 @@ param(
     $commit = if (Get-Command git -CommandType Application -ErrorAction Ignore) { git -C $root rev-parse HEAD 2>$null }
     $built = if (Test-Path $stamp) { (Get-Content $stamp -Raw).Trim() }
 
-    if (-not $Force -and (Test-Path $target) -and (-not $commit -or $commit -eq $built)) {
+    # An installed copy (the Gallery package) has no sources to build from; its lib is final.
+    $project = Join-Path $root 'src' 'PwrArchive.csproj'
+    if (-not $Force -and (Test-Path $target) -and (-not (Test-Path $project) -or -not $commit -or $commit -eq $built)) {
         Write-Verbose "PwrArchive is built for this commit in $lib; skipping. Pass -Force to rebuild."
         return
     }
