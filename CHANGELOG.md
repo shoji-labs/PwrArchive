@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/shoji-labs/PwrArchive/compare/v0.2.1...v0.3.0) (2026-12-17)
+
+
+### Features
+
+* ship a Claude Code skill that teaches PwrArchive ([04d68e6](https://github.com/shoji-labs/PwrArchive/commit/04d68e6e0a837a96859e602b06c48c9d97c2a301))
+
 ## [0.2.1](https://github.com/shoji-labs/PwrArchive/compare/v0.2.0...v0.2.1) (2026-12-15)
 
 
