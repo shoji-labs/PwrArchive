@@ -21,8 +21,11 @@ function Save-ArchiveMember {
         Get-ChildItem tools:\bin | Save-ArchiveMember -Destination C:\temp
     .OUTPUTS
         System.IO.FileInfo for each file saved.
+
+    .LINK
+        https://shoji-labs.github.io/docs/pwrarchive/save-archivemember
     #>
-    [CmdletBinding()]
+    [CmdletBinding(HelpUri = 'https://shoji-labs.github.io/docs/pwrarchive/save-archivemember')]
     [OutputType([System.IO.FileInfo])]
     param(
         [Parameter(Mandatory, Position = 0, ValueFromPipeline)]

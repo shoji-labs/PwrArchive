@@ -23,8 +23,11 @@ function Mount-Archive {
         Get-ChildItem tools:\bin
     .EXAMPLE
         Mount-Archive ./bundle.msixbundle -Name bundle
+
+    .LINK
+        https://shoji-labs.github.io/docs/pwrarchive/mount-archive
     #>
-    [CmdletBinding()]
+    [CmdletBinding(HelpUri = 'https://shoji-labs.github.io/docs/pwrarchive/mount-archive')]
     [OutputType([System.Management.Automation.PSDriveInfo])]
     param(
         [Parameter(Mandatory, Position = 0)]

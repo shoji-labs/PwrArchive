@@ -14,8 +14,11 @@ function Test-Archive {
         Test-Archive ./tools.zip
     .EXAMPLE
         Get-ChildItem ~/Downloads | Where-Object { $_ | Test-Archive }
+
+    .LINK
+        https://shoji-labs.github.io/docs/pwrarchive/test-archive
     #>
-    [CmdletBinding()]
+    [CmdletBinding(HelpUri = 'https://shoji-labs.github.io/docs/pwrarchive/test-archive')]
     [OutputType([bool])]
     param(
         [Parameter(Mandatory, Position = 0, ValueFromPipeline, ValueFromPipelineByPropertyName)]
