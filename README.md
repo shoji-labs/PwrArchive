@@ -5,6 +5,8 @@ tar.gz or bare gz as a drive, and the plain shell works inside it. `Set-Location
 `Get-ChildItem`, `Get-Content` and tab completion do not know they are reading
 an archive, which is the point: nothing else had to be written to browse one.
 
+**Documentation:** [shoji-labs.github.io/docs/pwrarchive](https://shoji-labs.github.io/docs/pwrarchive/). `Get-Help <command> -Online` opens a command's page.
+
 Built for [VTree](https://github.com/shoji-labs/VTree) (press `V` on an archive
 and it mounts through this provider) but a plain profile module on its own.
 

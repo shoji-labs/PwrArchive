@@ -11,8 +11,11 @@ function Dismount-Archive {
         Dismount-Archive tools
     .EXAMPLE
         Get-PSDrive -PSProvider PwrArchive | Dismount-Archive
+
+    .LINK
+        https://shoji-labs.github.io/docs/pwrarchive/dismount-archive
     #>
-    [CmdletBinding()]
+    [CmdletBinding(HelpUri = 'https://shoji-labs.github.io/docs/pwrarchive/dismount-archive')]
     param(
         [Parameter(Mandatory, Position = 0, ValueFromPipeline, ValueFromPipelineByPropertyName)]
         [Alias('Name')]
