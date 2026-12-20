@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/shoji-labs/PwrArchive/compare/v0.3.0...v0.3.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* open each command's docs page from Get-Help -Online ([#9](https://github.com/shoji-labs/PwrArchive/issues/9)) ([46d3626](https://github.com/shoji-labs/PwrArchive/commit/46d3626b02cc307e4e1c4058626509446ee4dc59))
+
 ## [0.3.0](https://github.com/shoji-labs/PwrArchive/compare/v0.2.1...v0.3.0) (2026-12-17)
 
 
